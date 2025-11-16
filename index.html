@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ms-MY">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kemahiran Pemulihan: Masa dan Waktu (Pembelajaran)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { box-sizing: border-box; }
+    .activity-card { min-height: 450px; }
+    .clickable-card { transition: all .3s ease; cursor: pointer; }
+    .clickable-card:hover { transform: scale(1.05); }
+    .draggable-card { transition: all .3s ease; cursor: move; }
+    .draggable-card:hover { transform: scale(1.05); }
+    .dragging { opacity: .5; transform: rotate(5deg); }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed #cbd5e1;
+      transition: all .3s ease;
+      min-width: 80px;
+      min-height: 80px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .drop-zone.drag-over { border-color: #3b82f6; background-color: #eff6ff; }
+
+    /* Salah */
+    @keyframes shake {
+      0% { transform: translateX(0); } 25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); } 75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+    .shake { animation: shake 0.5s ease; }
+
+    /* Zon sudah diisi */
+    .drop-zone-filled {
+      border-style: solid;
+      border-color: #4ade80;
+      background-color: #f0fdf4;
+    }
+
+    /* Visual untuk aktiviti */
+    #darab-minit-visual { display: flex; flex-wrap: wrap; gap: 4px; }
+    #darab-minit-visual .time-block {
+      background: #e9d5ff; color: #7e22ce; padding: 4px 8px;
+      border-radius: 6px; font-weight: bold;
+    }
+    
+    /* Aktiviti 5: Garis Masa */
+    #timeline-bar {
+      width: 100%; max-width: 500px; height: 50px;
+      background: #fecaca; border: 2px solid #ef4444;
+      display: flex; font-weight: bold;
+      margin: 0 auto 1.5rem auto; border-radius: 8px; overflow: hidden;
+    }
+    #part-1, #part-2 {
+      transition: width 0.5s ease;
+      display: flex; align-items: center; justify-content: center;
+      height: 100%;
+    }
+    #part-1 { width: 100%; background: #fecaca; color: #b91c1c; }
+    #part-2 { width: 0%; background: #fee2e2; color: #991b1b; border-left: 2px dashed #ef4444; }
+    
+    .cutter-btn {
+      background-color: #fff; border: 2px solid #9ca3af;
+      padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600;
+      cursor: pointer; transition: all .2s ease;
+    }
+    .cutter-btn:hover { background: #f3f4f6; border-color: #111827; }
+    .cutter-btn.correct { border-color: #22c55e; background: #dcfce7; }
+    .cutter-btn.wrong { border-color: #ef4444; background: #fee2e2; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-full">
+
+  <div class="bg-yellow-100 border-b-4 border-yellow-300 p-4 shadow-sm sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">📚</span>
+        <span id="info-text" class="text-lg font-semibold text-gray-800">
+          Pilih aktiviti untuk mula belajar masa dan waktu!
+        </span>
+      </div>
+      <button id="speak-btn"
+              class="bg-yellow-300 hover:bg-yellow-400 text-yellow-800 font-bold py-2 px-4 rounded-full text-xl transition-colors duration-200"
+              onclick="speakInfo()">
+        🔊
+      </button>
+    </div>
+  </div>
+
+  <div class="max-w-6xl mx-auto p-6">
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6 activity-card flex items-center justify-center">
+      <div id="activity-content" class="text-center w-full">
+        <div class="py-16">
+          <div class="text-6xl mb-4">🕰️</div>
+          <h2 class="text-3xl font-bold text-gray-800 mb-4">
+            Kemahiran Pemulihan: Masa dan Waktu
+          </h2>
+          <p class="text-xl text-gray-600 mb-8">
+            Pilih aktiviti di bawah untuk meneroka konsep darab dan bahagi masa.
+          </p>
+          <div class="text-4xl">👇</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg p-6">
+      <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Pilih Aktiviti</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+        <button onclick="loadActivity(1)"
+                class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          🧱 Bina 1 Jam
+        </button>
+        <button onclick="loadActivity(2)"
+                class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          🗓️ Darab Jam
+        </button>
+        <button onclick="loadActivity(3)"
+                class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          🏃‍♂️ Darab Minit
+        </button>
+        <button onclick="loadActivity(4)"
+                class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          📚 Bahagi Jam
+        </button>
+        <button onclick="loadActivity(5)"
+                class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          ✂️ Potong Minit
+        </button>
+      </div>
+
+      <div class="flex justify-center gap-4">
+        <button onclick="clearActivity()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg text-lg transition-colors duration-200">
+          🧹 Bersih
+        </button>
+        <button onclick="nextActivity()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-6 rounded-lg text-lg transition-colors duration-200">
+          ➡️ Seterusnya
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentActivity = 0;
+    let ttsEnabled = false;
+    let currentInfo = "Pilih aktiviti untuk mula belajar masa dan waktu!";
+    let draggedElement = null;
+
+    // State untuk aktiviti
+    window.converterState = { current: 0, target: 60 };
+    window.darabMinitState = { count: 0, target: 5, timePer: 4 };
+    window.bahagiJamState = { total: 9, boxes: [0, 0, 0], placed: 0 };
+    // Tiada state kompleks diperlukan untuk aktiviti 5, ia dikawal oleh DOM
+
+    /* ====== TTS ====== */
+    function speak(text) {
+      if (!ttsEnabled) return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ms-MY';
+        u.rate = 0.9; u.pitch = 1.05;
+        const voices = window.speechSynthesis.getVoices();
+        const ms = voices.find(v => v.lang === 'ms-MY' || v.lang?.startsWith('ms'));
+        if (ms) u.voice = ms;
+        window.speechSynthesis.speak(u);
+      }, 100);
+    }
+    function setInfo(text) { currentInfo = text; document.getElementById('info-text').textContent = text; }
+    function speakInfo() {
+      if (!ttsEnabled) {
+        ttsEnabled = true;
+        const btn = document.getElementById('speak-btn');
+        btn.classList.add('bg-green-300', 'hover:bg-green-400');
+        btn.classList.remove('bg-yellow-300', 'hover:bg-yellow-400');
+      }
+      speak(currentInfo);
+    }
+
+    /* ====== DnD helpers ====== */
+    function dragStart(e) { draggedElement = e.target; e.target.classList.add('dragging'); }
+    function dragEnd(e) { e.target.classList.remove('dragging'); document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over')); }
+    function allowDrop(e) { e.preventDefault(); if (e.currentTarget.classList.contains('drop-zone')) e.currentTarget.classList.add('drag-over'); }
+    function dragLeave(e) { if (e.currentTarget.classList.contains('drop-zone')) e.currentTarget.classList.remove('drag-over'); }
+
+    /* ====== Router ====== */
+    function loadActivity(n) {
+      currentActivity = n;
+      const content = document.getElementById('activity-content');
+      if (n === 1) return loadUnitConverterActivity(content);
+      if (n === 2) return loadDarabJamActivity(content);
+      if (n === 3) return loadDarabMinitActivity(content);
+      if (n === 4) return loadBahagiJamActivity(content);
+      if (n === 5) return loadTimelineCutActivity(content); // <-- Panggil fungsi baru
+    }
+
+    /* ====== Aktiviti 1: Bina 1 Jam (Penukar Unit) ====== */
+    function loadUnitConverterActivity(content) {
+      setInfo("Jom bina 1 jam! Seret 6 blok '10 Minit' ke dalam bekas '1 Jam'.");
+      window.converterState = { current: 0, target: 60 };
+      
+      const timeBlocks = Array(6).fill(`
+        <div class="draggable-card bg-blue-100 border-2 border-blue-300 rounded-lg p-4 text-xl font-bold text-blue-800"
+             draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-time="10">
+          10 Minit
+        </div>
+      `).join('');
+
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-blue-600 mb-6">🧱 Bina 1 Jam</h3>
+        <p class="text-lg text-gray-700 mb-6">
+          Kita perlukan <strong>60 minit</strong> untuk membina <strong>1 jam</strong>.
+          <br>Jom kumpulkan 60 minit menggunakan blok '10 minit'.
+        </p>
+        <div class="mb-8">
+          <h4 class="text-lg font-semibold mb-3">Bank Masa (ambil dari sini):</h4>
+          <div id="time-bank" class="flex flex-wrap justify-center gap-3 p-4 bg-gray-100 rounded-lg">
+            ${timeBlocks}
+          </div>
+        </div>
+        <div>
+          <h4 class="text-lg font-semibold mb-3">Bekas 1 Jam (letak di sini):</h4>
+          <div id="time-converter" 
+               class="drop-zone rounded-lg p-5 text-2xl font-bold bg-white flex items-center justify-center w-full md:w-3/4 mx-auto" 
+               ondrop="dropOnConverter(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+            <span id="converter-text">0 / 60 minit</span>
+          </div>
+        </div>
+        <div id="converter-result" class="mt-6 p-4 rounded-lg text-center text-xl font-semibold text-blue-800 min-h-16"></div>
+      `;
+    }
+    
+    function dropOnConverter(e) {
+      e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if (!draggedElement) return;
+      
+      const draggedTime = parseInt(draggedElement.dataset.time);
+      const state = window.converterState;
+      
+      state.current += draggedTime;
+      draggedElement.remove(); 
+      draggedElement = null;
+
+      const converterText = document.getElementById('converter-text');
+      converterText.innerText = `${state.current} / 60 minit`;
+      
+      if (state.current >= state.target) {
+        const msg = "Syabas! 60 Minit SAMA DENGAN 1 Jam!";
+        document.getElementById('converter-result').innerHTML = `<div class="p-3 bg-green-100 text-green-800 rounded-lg">${msg}</div>`;
+        document.getElementById('time-converter').classList.add('drop-zone-filled');
+        converterText.innerHTML = `✅ 1 JAM LENGKAP!`;
+        setInfo(msg); speak(msg);
+        
+        e.currentTarget.removeAttribute('ondrop');
+        e.currentTarget.removeAttribute('ondragover');
+      } else {
+        const msg = `Bagus! Sudah ada ${state.current} minit terkumpul. Teruskan.`;
+        setInfo(msg); speak(msg);
+      }
+    }
+
+    /* ====== Aktiviti 2: Darab Jam (Penjadual Aktiviti) ====== */
+    function loadDarabJamActivity(content) {
+      setInfo("Seret blok '6 Jam' ke dalam setiap kotak 'Hari' untuk kira jumlah jam.");
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-green-600 mb-6">🗓️ Penjadual Aktiviti (Darab Jam)</h3>
+        <p class="text-lg text-gray-700 mb-6">
+          Aktiviti gotong-royong mengambil masa <strong>6 jam</strong>. Ia diadakan selama <strong>2 hari</strong>.
+          <br>Berapa jumlah jam gotong-royong?
+        </p>
+        <div class="mb-8">
+          <h4 class="text-lg font-semibold mb-3">Pilih blok masa (seret):</h4>
+          <div id="time-choices" class="flex flex-wrap justify-center gap-4">
+            <div class="draggable-card bg-green-100 border-2 border-green-300 rounded-lg p-4 text-2xl font-bold text-green-800"
+                 draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-time="6">
+              6 Jam
+            </div>
+            <div class="draggable-card bg-green-100 border-2 border-green-300 rounded-lg p-4 text-2xl font-bold text-green-800"
+                 draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-time="6">
+              6 Jam
+            </div>
+          </div>
+        </div>
+        <div>
+          <h4 class="text-lg font-semibold mb-3">Letak di sini:</h4>
+          <div id="day-line" class="flex flex-wrap items-center justify-center gap-4">
+            <div class="drop-zone rounded-lg p-5 text-xl font-bold bg-white" 
+                 ondrop="dropOnDay(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" data-correct="6">
+              Hari 1
+            </div>
+            <div class="drop-zone rounded-lg p-5 text-xl font-bold bg-white" 
+                 ondrop="dropOnDay(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" data-correct="6">
+              Hari 2
+            </div>
+          </div>
+        </div>
+        <div id="darab-jam-result" class="mt-6 p-4 rounded-lg text-center text-xl font-semibold text-green-800 min-h-16"></div>
+      `;
+    }
+    function dropOnDay(e) {
+      e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if (!draggedElement) return;
+      const draggedTime = draggedElement.dataset.time;
+      const correctTime = e.currentTarget.dataset.correct;
+
+      if (draggedTime === correctTime) {
+        e.currentTarget.innerHTML = `<strong>Hari ${e.currentTarget.innerText.split(' ')[1]}</strong><br>${draggedTime} Jam`;
+        e.currentTarget.classList.add('drop-zone-filled');
+        e.currentTarget.classList.remove('drop-zone');
+        e.currentTarget.removeAttribute('ondrop');
+        draggedElement.remove(); draggedElement = null;
+        
+        const msg = `Betul! Hari ${e.currentTarget.innerText.split(' ')[1]} ialah ${draggedTime} jam.`; setInfo(msg); speak(msg);
+        
+        if (document.querySelectorAll('#day-line .drop-zone').length === 0) {
+          const resultMsg = "Syabas! 6 jam + 6 jam = 12 jam. <br>Ayat matematik: 2 hari × 6 jam = 12 jam.";
+          document.getElementById('darab-jam-result').innerHTML = resultMsg;
+          setInfo("Syabas! Aktiviti selesai. 2 darab 6 jam ialah 12 jam."); speak("Syabas! Aktiviti selesai. 2 darab 6 jam ialah 12 jam.");
+        }
+      } else {
+        setInfo(`Bukan di situ. Cuba lagi.`); speak(`Bukan di situ. Cuba lagi.`);
+        e.currentTarget.classList.add('shake'); setTimeout(() => e.currentTarget.classList.remove('shake'), 500);
+      }
+    }
+
+    /* ====== Aktiviti 3: Darab Minit (Pusingan Larian) ====== */
+    function loadDarabMinitActivity(content) {
+      setInfo("Klik butang 'Lari 1 Pusingan' sebanyak 5 kali untuk lihat jumlah masa.");
+      window.darabMinitState = { count: 0, target: 5, timePer: 4 };
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-purple-600 mb-6">🏃‍♂️ Pusingan Larian (Darab Minit)</h3>
+        <p class="text-lg text-gray-700 mb-6">
+          Seorang pelari mengambil masa <strong>4 minit</strong> untuk <strong>1 pusingan</strong>.
+          <br>Berapa minitkah yang diambil untuk <strong>5 pusingan</strong>?
+        </p>
+        <button id="run-lap-btn" 
+                class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-5 rounded-lg text-lg transition-colors duration-200 mb-6"
+                onclick="runOneLap()">
+          Lari 1 Pusingan ( <span id="lap-count">0</span> / 5 )
+        </button>
+        
+        <div class="text-lg font-semibold mb-2">Ayat Tambah Berulang:</div>
+        <div id="darab-minit-visual" class="p-4 bg-purple-50 rounded-lg min-h-20 flex items-center justify-center text-lg">
+          (Mula lari...)
+        </div>
+        <div id="darab-minit-total" class="mt-4 text-2xl font-bold text-purple-800"></div>
+      `;
+    }
+    function runOneLap() {
+      const state = window.darabMinitState;
+      if (state.count >= state.target) return;
+      state.count++;
+      
+      const visualEl = document.getElementById('darab-minit-visual');
+      const totalEl = document.getElementById('darab-minit-total');
+      const lapBtn = document.getElementById('run-lap-btn');
+      
+      let currentVisual = visualEl.innerHTML;
+      if (state.count === 1) {
+        visualEl.innerHTML = `<span class="time-block">4 minit</span>`;
+      } else {
+        visualEl.innerHTML += ` <span class="text-gray-500">+</span> <span class="time-block">4 minit</span>`;
+      }
+      
+      const totalTime = state.count * state.timePer;
+      totalEl.innerHTML = `= ${totalTime} minit`;
+      document.getElementById('lap-count').innerText = state.count;
+      
+      if (state.count === state.target) {
+        const msg = `Selesai! 5 pusingan × 4 minit = ${totalTime} minit.`;
+        setInfo(msg); speak(msg);
+        lapBtn.disabled = true;
+        lapBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        totalEl.innerHTML = `<div class="mt-4 p-3 bg-green-100 text-green-800 rounded-lg">Syabas! 5 × 4 minit = <strong>${totalTime} minit</strong></div>`;
+      } else {
+        const msg = `Pusingan ${state.count} selesai. Jumlah masa: ${totalTime} minit.`;
+        setInfo(msg); speak(msg);
+      }
+    }
+
+    /* ====== Aktiviti 4: Bahagi Jam (Agihan Jam Belajar) ====== */
+    function loadBahagiJamActivity(content) {
+      setInfo("Agihkan 9 blok '1 Jam' sama rata ke dalam 3 kotak 'Hari'.");
+      window.bahagiJamState = { total: 9, boxes: [0, 0, 0], placed: 0 };
+      const jamBlocks = Array(9).fill(`
+        <div class="draggable-card bg-orange-100 border-2 border-orange-300 rounded-lg p-3 text-lg font-bold text-orange-800"
+             draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-time="1">
+          1 Jam
+        </div>
+      `).join('');
+      
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-orange-600 mb-6">📚 Agihan Jam Belajar (Bahagi Jam)</h3>
+        <p class="text-lg text-gray-700 mb-6">
+          Kira ada <strong>9 jam</strong> untuk mengulangkaji.
+          <br>Agihkan masa itu <strong>sama rata</strong> kepada <strong>3 hari</strong>.
+        </p>
+        <div class="mb-8">
+          <h4 class="text-lg font-semibold mb-3">Bank Masa (ambil dari sini):</h4>
+          <div id="jam-bank" class="flex flex-wrap justify-center gap-2 p-4 bg-gray-100 rounded-lg min-h-24">
+            ${jamBlocks}
+          </div>
+        </div>
+        <div>
+          <h4 class="text-lg font-semibold mb-3">Jadual Belajar (letak di sini):</h4>
+          <div class="flex flex-wrap justify-center gap-4">
+            <div class="flex-1 min-w-32">
+              <div class="font-bold mb-1">Hari 1 (<span id="count-0">0</span>)</div>
+              <div id="box-0" class="drop-zone rounded-lg p-2 bg-white h-48" 
+                   ondrop="dropOnStudyDay(event, 0)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)"></div>
+            </div>
+            <div class="flex-1 min-w-32">
+              <div class="font-bold mb-1">Hari 2 (<span id="count-1">0</span>)</div>
+              <div id="box-1" class="drop-zone rounded-lg p-2 bg-white h-48" 
+                   ondrop="dropOnStudyDay(event, 1)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)"></div>
+            </div>
+            <div class="flex-1 min-w-32">
+              <div class="font-bold mb-1">Hari 3 (<span id="count-2">0</span>)</div>
+              <div id="box-2" class="drop-zone rounded-lg p-2 bg-white h-48" 
+                   ondrop="dropOnStudyDay(event, 2)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)"></div>
+            </div>
+          </div>
+          <div id="bahagi-jam-result" class="mt-6 p-4 rounded-lg text-center text-xl font-semibold text-orange-800 min-h-16"></div>
+        </div>
+      `;
+    }
+    function dropOnStudyDay(e, dayIndex) {
+      e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if (!draggedElement) return;
+      
+      e.currentTarget.appendChild(draggedElement);
+      draggedElement.setAttribute('draggable', 'false');
+      draggedElement.classList.remove('cursor-move');
+      draggedElement = null;
+
+      const state = window.bahagiJamState;
+      state.placed++;
+      state.boxes[dayIndex]++;
+      
+      document.getElementById(`count-${dayIndex}`).innerText = state.boxes[dayIndex];
+      setInfo(`1 jam ditambah ke Hari ${dayIndex + 1}. Jumlah diletak: ${state.placed} / 9.`);
+      
+      if (state.placed === state.total) {
+        const [box1, box2, box3] = state.boxes;
+        if (box1 === 3 && box2 === 3 && box3 === 3) {
+          const msg = "Syabas! Agihan sama rata! 9 jam ÷ 3 hari = 3 jam setiap hari.";
+          document.getElementById('bahagi-jam-result').innerHTML = `<div class="p-3 bg-green-100 text-green-800 rounded-lg">${msg}</div>`;
+          setInfo(msg); speak(msg);
+        } else {
+          const msg = "Agihan tidak sama rata. Cuba 'Bersih' dan agih semula satu-satu.";
+          document.getElementById('bahagi-jam-result').innerHTML = `<div class="p-3 bg-red-100 text-red-800 rounded-lg">${msg}</div>`;
+          setInfo(msg); speak(msg);
+        }
+      }
+    }
+
+    /* ====== Aktiviti 5: Potong Garis Masa (Bahagi Minit) ====== */
+    function loadTimelineCutActivity(content) {
+      setInfo("Klik pada tanda 'gunting' ✂️ untuk memotong 10 minit kepada 2 bahagian sama besar.");
+      
+      const cutPoints = [3, 4, 5, 6]; // Pilihan gunting
+      
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-red-600 mb-6">✂️ Pemotong Garis Masa (Bahagi Minit)</h3>
+        <p class="text-lg text-gray-700 mb-6">
+          Kita ada <strong>10 minit</strong>. 
+          <br>Bahagikan kepada <strong>2 bahagian sama besar</strong>. Klik gunting ✂️ di bawah untuk memotong.
+        </p>
+        
+        <div id="timeline-bar">
+          <div id="part-1">10 minit</div>
+          <div id="part-2"></div>
+        </div>
+        
+        <div id="cutters" class="flex flex-wrap justify-center gap-3">
+          ${cutPoints.map(p => `
+            <button class="cutter-btn" data-cut="${p}" onclick="clickCut(this, ${p})">
+              ✂️ Potong di ${p} minit
+            </button>
+          `).join('')}
+        </div>
+        
+        <div id="bahagi-minit-result" class="mt-6 p-4 rounded-lg text-center text-xl font-semibold text-red-800 min-h-16"></div>
+      `;
+    }
+
+    function clickCut(button, cutPoint) {
+      const total = 10;
+      const part1El = document.getElementById('part-1');
+      const part2El = document.getElementById('part-2');
+      const resultEl = document.getElementById('bahagi-minit-result');
+      
+      const part1Val = cutPoint;
+      const part2Val = total - cutPoint;
+      
+      // Kemas kini visual garis masa
+      part1El.style.width = `${(part1Val / total) * 100}%`;
+      part1El.innerText = `${part1Val} minit`;
+      part2El.style.width = `${(part2Val / total) * 100}%`;
+      part2El.innerText = `${part2Val} minit`;
+
+      // Padam kelas 'shake' atau 'correct'/'wrong'
+      resultEl.classList.remove('shake');
+      document.querySelectorAll('#cutters .cutter-btn').forEach(btn => {
+        btn.classList.remove('correct', 'wrong');
+      });
+
+      if (part1Val === part2Val) {
+        // Jawapan BETUL
+        const msg = `Syabas! ${part1Val} minit dan ${part2Val} minit adalah SAMA BESAR. <br> <strong>10 minit ÷ 2 = 5 minit</strong>.`;
+        resultEl.innerHTML = `<div class="p-3 bg-green-100 text-green-800 rounded-lg">${msg}</div>`;
+        button.classList.add('correct');
+        setInfo("Syabas! Bahagian sama besar. 10 bahagi 2 ialah 5."); speak("Syabas! Bahagian sama besar. 10 bahagi 2 ialah 5.");
+        
+        // Matikan semua butang
+        document.querySelectorAll('#cutters .cutter-btn').forEach(btn => btn.disabled = true);
+      } else {
+        // Jawapan SALAH
+        const msg = `Itu ${part1Val} minit dan ${part2Val} minit. Ia <strong>tidak sama besar</strong>. Cuba lagi.`;
+        resultEl.innerHTML = `<div class="p-3 bg-red-100 text-red-800 rounded-lg">${msg}</div>`;
+        button.classList.add('wrong');
+        resultEl.classList.add('shake');
+        setTimeout(() => resultEl.classList.remove('shake'), 500);
+        setInfo(msg); speak(msg);
+      }
+    }
+
+
+    /* ====== Kawalan Umum ====== */
+    function clearActivity() {
+      currentActivity = 0;
+      document.getElementById('activity-content').innerHTML = `
+        <div class="text-center py-16">
+          <div class="text-6xl mb-4">🕰️</div>
+          <h2 class="text-3xl font-bold text-gray-800 mb-4">Kemahiran Pemulihan: Masa dan Waktu</h2>
+          <p class="text-xl text-gray-600 mb-8">Pilih aktiviti di bawah untuk meneroka konsep darab dan bahagi masa.</p>
+          <div class="text-4xl">👇</div>
+        </div>
+      `;
+      setInfo("Pilih aktiviti untuk mula belajar masa dan waktu!");
+    }
+    function nextActivity() {
+      if (currentActivity === 0) return loadActivity(1);
+      if (currentActivity < 5) return loadActivity(currentActivity + 1);
+      return loadActivity(1);
+    }
+
+    // Kekalkan TTS resume pada sesetengah pelayar
+    if ('speechSynthesis' in window) {
+      setInterval(() => { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); }, 1000);
+    }
+  </script>
+</body>
+</html>
